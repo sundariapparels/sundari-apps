@@ -1,0 +1,35 @@
+name: Build SUNDARI APKs
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Prepare projects
+        run: |
+          unzip -o source_bundle.zip -d extracted
+          flutter create --platforms=android build_customer
+          flutter create --platforms=android build_admin
+          cp -R extracted/customer/. build_customer/
+          cp -R extracted/admin/. build_admin/
+      - name: Build customer APK
+        working-directory: build_customer
+        run: |
+          flutter pub get
+          flutter build apk --release
+      - name: Build admin APK
+        working-directory: build_admin
+        run: |
+          flutter pub get
+          flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SUNDARI-APKs
+          path: |
+            build_customer/build/app/outputs/flutter-apk/app-release.apk
+            build_admin/build/app/outputs/flutter-apk/app-release.apk
